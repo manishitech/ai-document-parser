@@ -1,0 +1,234 @@
+{
+  "name": "invoice-pipeline",
+  "nodes": [
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://api:8000/archive-file",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"filename\": \"{{ $('Read/Write Files from Disk (incoming)').item.json.fileName }}\",\n  \"target\": \"failed\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        896,
+        112
+      ],
+      "id": "19deb0fd-264b-4140-9577-fc45f735bf77",
+      "name": "HTTP Request (Archive Failed)",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "BgrT2iPpJxaFUt5R",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fileSelector": "/home/node/.n8n-files/incoming/*",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "c6e62df8-95d3-4654-8af3-19a0894da287",
+      "name": "Read/Write Files from Disk (incoming)"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://api:8000/parse-invoice-file",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "={{ $binary.data }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        0
+      ],
+      "id": "e16cfd13-f9d9-4a92-b797-6b1eb2c34bc7",
+      "name": "HTTP Request (Parse Invoice)",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "BgrT2iPpJxaFUt5R",
+          "name": "Header Auth account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://api:8000/append-invoice",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"source_file\": \"{{ $('Read/Write Files from Disk (incoming)').item.json.fileName }}\",\n  \"vendor_name\": \"{{ $json.vendor_name }}\",\n  \"invoice_number\": \"{{ $json.invoice_number }}\",\n  \"total_amount\": \"{{ $json.total_amount }}\",\n  \"due_date\": \"{{ $json.due_date }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        672,
+        -96
+      ],
+      "id": "262e2340-7b13-4de2-845c-0b2d5f16a190",
+      "name": "HTTP Request (Append CSV)",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "BgrT2iPpJxaFUt5R",
+          "name": "Header Auth account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://api:8000/archive-file",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"filename\": \"{{ $('Read/Write Files from Disk (incoming)').item.json.fileName }}\",\n  \"target\": \"archive\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        896,
+        -192
+      ],
+      "id": "395b5536-95c4-49db-b3fd-e24cede695db",
+      "name": "HTTP Request (Archive Success)",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "BgrT2iPpJxaFUt5R",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "invoice-parse",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "7e9c39f7-633a-4ddd-8b43-2af5002027fe",
+      "name": "Save, listen, and re-test",
+      "webhookId": "c5c648eb-48ba-414f-bef1-16ec83df5296",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ZYbB3n2pq61w3sBP",
+          "name": "Header Auth account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Read/Write Files from Disk (incoming)": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request (Parse Invoice)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request (Parse Invoice)": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request (Append CSV)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request (Archive Failed)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request (Append CSV)": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request (Archive Success)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request (Archive Failed)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save, listen, and re-test": {
+      "main": [
+        [
+          {
+            "node": "Read/Write Files from Disk (incoming)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "tOOu0WDg79SK8KSm",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "c78a19cb-58c8-422f-8961-347dcb771889",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "b6282ce83da4384050f4333dacc766b1199ed16059369f67c0659541d19cbbbc"
+  },
+  "nodeGroups": [],
+  "id": "UI0RaGShHzpHHxJv",
+  "tags": []
+}

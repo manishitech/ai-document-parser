@@ -1,0 +1,110 @@
+{
+  "name": "invoice-error-alerts",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "79256dd0-471d-4c74-810f-e34da51198d9",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nreturn items.map(({ json }) => {\n  const exec = json.execution || {};\n  const err = exec.error || {};\n  const wf = json.workflow || {};\n\n  const record = {\n    timestamp: new Date().toISOString(),\n    workflow_id: wf.id ?? null,\n    workflow_name: wf.name ?? 'unknown',\n    execution_id: exec.id ?? null,\n    execution_url: exec.url ?? null,\n    failed_node: exec.lastNodeExecuted ?? 'unknown',\n    error_message: err.message ?? 'Unknown error',\n  };\n\n  return {\n    json: {\n      ...record,\n      jsonl_line: JSON.stringify(record),\n    },\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "0bac9e8e-6dbd-4d5f-8ff0-9411eb702f4a",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "/home/node/.n8n-files/output/errors.jsonl",
+        "options": {
+          "append": true
+        }
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        896,
+        0
+      ],
+      "id": "4876cb6c-2c87-4444-84e4-079ffcbb94b1",
+      "name": "Read/Write Files from Disk"
+    },
+    {
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "=jsonl_line",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "7f477039-22c6-4f0f-83e5-18aacfbfcccf",
+      "name": "Convert to File"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to File": {
+      "main": [
+        [
+          {
+            "node": "Read/Write Files from Disk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "5a27ce97-df0e-4dee-8843-68399a1b3094",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "b6282ce83da4384050f4333dacc766b1199ed16059369f67c0659541d19cbbbc"
+  },
+  "nodeGroups": [],
+  "id": "tOOu0WDg79SK8KSm",
+  "tags": []
+}

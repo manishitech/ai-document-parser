@@ -1,0 +1,55 @@
+services:
+  api:
+    build: .
+    container_name: invoice-api
+    env_file:
+      - .env
+    environment:
+      - INCOMING_DIR=/data/incoming
+      - ARCHIVE_DIR=/data/archive
+      - FAILED_DIR=/data/failed
+      - OUTPUT_CSV=/data/output/invoices.csv
+      - FASTAPI_API_KEY=${FASTAPI_API_KEY}
+    volumes:
+      - ./incoming:/data/incoming
+      - ./archive:/data/archive
+      - ./failed:/data/failed
+      - ./output:/data/output
+    ports:
+      - "8000:8000"
+    networks:
+      - pipeline-net
+    restart: unless-stopped
+    healthcheck:
+      test: [ "CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')" ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  n8n:
+    image: docker.n8n.io/n8nio/n8n
+    container_name: invoice-n8n
+    environment:
+      - GENERIC_TIMEZONE=Asia/Kolkata
+      - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY:-change-me-in-env}
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./incoming:/home/node/.n8n-files/incoming
+      - ./archive:/home/node/.n8n-files/archive
+      - ./failed:/home/node/.n8n-files/failed
+      - ./output:/home/node/.n8n-files/output
+    ports:
+      - "5678:5678"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - pipeline-net
+    restart: unless-stopped
+
+networks:
+  pipeline-net:
+    driver: bridge
+
+volumes:
+  n8n_data:

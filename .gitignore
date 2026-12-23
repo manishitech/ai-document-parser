@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+incoming/*
+archive/*
+output/*
+!incoming/.gitkeep
+!archive/.gitkeep
+!output/.gitkeep
+__pycache__/
+venv/
+.venv/
+myvenv/
