@@ -1,0 +1,25 @@
+﻿name: CI
+
+on:
+  push:
+    branches: [main, staging]
+  pull_request:
+    branches: [main, staging]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check Python syntax & workflow JSON
+        run: |
+          python -m py_compile main.py
+          python -c "import json; [json.load(open(p)) for p in ['workflow/invoice-pipeline.json', 'workflow/invoice-error-alerts.json']]"
+
+      - name: Build Docker image
+        run: docker build -t ai-document-parser:ci .

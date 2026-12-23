@@ -1,0 +1,36 @@
+﻿services:
+  api:
+    container_name: invoice-api-staging
+    env_file:
+      - .env.staging
+    environment:
+      - FASTAPI_API_KEY=${FASTAPI_API_KEY}
+    volumes:
+      - ./staging-data/incoming:/data/incoming
+      - ./staging-data/archive:/data/archive
+      - ./staging-data/failed:/data/failed
+      - ./staging-data/output:/data/output
+    ports: !override
+      - "8001:8000"
+
+  n8n:
+    container_name: invoice-n8n-staging
+    env_file:
+      - .env.staging
+    environment:
+      - GENERIC_TIMEZONE=Asia/Kolkata
+      - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY}
+    volumes:
+      - n8n_staging_data:/home/node/.n8n
+      - ./staging-data/incoming:/home/node/.n8n-files/incoming
+      - ./staging-data/archive:/home/node/.n8n-files/archive
+      - ./staging-data/failed:/home/node/.n8n-files/failed
+      - ./staging-data/output:/home/node/.n8n-files/output
+    ports: !override
+      - "5679:5678"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  n8n_staging_data:
